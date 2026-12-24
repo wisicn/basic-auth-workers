@@ -8,10 +8,13 @@ export default {
       const psk = request.headers.get(env.AUTH_HEADER_KEY);
 
       if (psk === env.AUTH_HEADER_VALUE) {
-        // Correct preshared header key supplied. In Workers, request.headers is
-        // mutable, so we can strip the PSK header in place without copying.
-        request.headers.delete(env.AUTH_HEADER_KEY);
-        return fetch(request);
+        // Correct preshared header key supplied. request.headers is immutable
+        // in this runtime, so build a copy without the PSK header.
+        const newHeaders = new Headers(request.headers);
+        newHeaders.delete(env.AUTH_HEADER_KEY);
+        return fetch(new Request(request, {
+          headers: newHeaders
+        }));
       }
 
       // Incorrect key supplied. Reject the request.
